@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Taskly | Your Daily Planner</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="logo">
+                <span class="logo-icon">✳</span>
+                <h2>taskly.</h2>
+            </div>
+
+            <div class="sidebar-section">
+                <p class="sidebar-heading">MENU</p>
+
+                <nav>
+                    <a href="#" class="nav-item active" data-filter="all">
+                        <span>▦</span> All Tasks
+                    </a>
+
+                    <a href="#" class="nav-item" data-filter="pending">
+                        <span>◷</span> Pending
+                    </a>
+
+                    <a href="#" class="nav-item" data-filter="completed">
+                        <span>✓</span> Completed
+                    </a>
+                </nav>
+            </div>
+
+            <div class="sidebar-bottom">
+                <p>Your little space for getting things done.</p>
+            </div>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <p class="date-label" id="current-date"></p>
+                    <h1>My Tasks<span>.</span></h1>
+                    <p class="subtitle">A little progress each day adds up.</p>
+                </div>
+
+                <div class="profile">
+                    <span>A</span>
+                </div>
+            </header>
+
+
+            <!-- Task Statistics -->
+            <section class="stats-container">
+
+                <div class="stat-card">
+                    <p>Total Tasks</p>
+                    <h2 id="total-count">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Pending</p>
+                    <h2 id="pending-count">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Completed</p>
+                    <h2 id="completed-count">0</h2>
+                </div>
+
+            </section>
+
+
+            <!-- Add Task Section -->
+            <section class="add-task-section">
+
+                <div class="section-heading">
+                    <h2>Add a new task</h2>
+                    <p>What's on your mind today?</p>
+                </div>
+
+                <form id="task-form">
+
+                    <input
+                        type="text"
+                        id="task-title"
+                        placeholder="Enter task title..."
+                        required
+                    >
+
+                    <textarea
+                        id="task-description"
+                        placeholder="Add a description..."
+                        required
+                    ></textarea>
+
+                    <button type="submit" id="add-task-btn">
+                        + Add Task
+                    </button>
+
+                </form>
+
+            </section>
+
+
+            <!-- Task List -->
+            <section class="tasks-section">
+
+                <div class="section-heading">
+                    <h2 id="task-section-title">All Tasks</h2>
+                    <p>Keep moving forward, one task at a time.</p>
+                </div>
+
+                <div id="task-list">
+
+                    <div class="empty-state">
+                        <h3>No tasks yet!</h3>
+                        <p>Add your first task to get started.</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- Edit Task Modal -->
+<div id="edit-modal" class="modal">
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+            <h2>Edit Task</h2>
+            <button type="button" class="close-btn" onclick="closeEditModal()">
+                &times;
+            </button>
+        </div>
+
+        <form id="edit-form">
+
+            <label for="edit-title">Task Title</label>
+            <input type="text" id="edit-title" required>
+
+            <label for="edit-description">Description</label>
+            <textarea id="edit-description" required></textarea>
+
+            <div class="modal-actions">
+                <button type="button" onclick="closeEditModal()" class="cancel-btn">
+                    Cancel
+                </button>
+
+                <button type="submit" class="save-btn">
+                    Save Changes
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+    <!-- JavaScript -->
+    <script src="/static/script.js"></script>
+
+</body>
+</html>
