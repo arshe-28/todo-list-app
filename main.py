@@ -4,8 +4,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from database import get_db
+from database import get_db, engine, Base
 import models
+
+# Create database tables if they don't exist
+Base.metadata.create_all(bind=engine)
 
 
 app = FastAPI(title="To-Do List API")
