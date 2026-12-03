@@ -1,46 +1,25 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-import sqlite3
+from sqlalchemy.orm import Session
+
+from database import get_db
+import models
+
 
 app = FastAPI(title="To-Do List API")
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
+
+# Serve Frontend
 @app.get("/app")
 def serve_frontend():
     return FileResponse("static/index.html")
 
 
-# Database connection
-def get_connection():
-    conn = sqlite3.connect("todos.db")
-    conn.row_factory = sqlite3.Row
-    return conn
-
-
-# Create database table automatically
-def create_table():
-    conn = get_connection()
-
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS tasks (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            description TEXT NOT NULL,
-            completed BOOLEAN DEFAULT 0
-        )
-    """)
-
-    conn.commit()
-    conn.close()
-
-
-create_table()
-
-
-# Request models
+# Request Models
 class Task(BaseModel):
     title: str
     description: str
@@ -53,83 +32,64 @@ class TaskUpdate(BaseModel):
     completed: bool
 
 
-# Convert database row into dictionary
-def format_task(task):
-    return {
-        "id": task["id"],
-        "title": task["title"],
-        "description": task["description"],
-        "completed": bool(task["completed"])
-    }
-
-
-# Home endpoint
+# Home Endpoint
 @app.get("/")
 def home():
     return {"message": "Welcome to To-Do List API"}
 
 
-# Create a task
+# Create a Task
 @app.post("/tasks")
-def create_task(task: Task):
+def create_task(task: Task, db: Session = Depends(get_db)):
 
-    conn = get_connection()
-
-    cursor = conn.execute(
-        """
-        INSERT INTO tasks (title, description, completed)
-        VALUES (?, ?, ?)
-        """,
-        (task.title, task.description, task.completed)
+    new_task = models.Task(
+        title=task.title,
+        description=task.description,
+        completed=task.completed
     )
 
-    task_id = cursor.lastrowid
-
-    conn.commit()
-
-    new_task = conn.execute(
-        "SELECT * FROM tasks WHERE id = ?",
-        (task_id,)
-    ).fetchone()
-
-    conn.close()
+    db.add(new_task)
+    db.commit()
+    db.refresh(new_task)
 
     return {
         "message": "Task created successfully",
-        "task": format_task(new_task)
+        "task": {
+            "id": new_task.id,
+            "title": new_task.title,
+            "description": new_task.description,
+            "completed": new_task.completed
+        }
     }
 
 
-# Get all tasks
+# Get All Tasks
 @app.get("/tasks")
-def get_tasks():
+def get_tasks(db: Session = Depends(get_db)):
 
-    conn = get_connection()
-
-    tasks = conn.execute(
-        "SELECT * FROM tasks ORDER BY id"
-    ).fetchall()
-
-    conn.close()
+    tasks = db.query(models.Task).order_by(models.Task.id).all()
 
     return {
         "total_tasks": len(tasks),
-        "tasks": [format_task(task) for task in tasks]
+        "tasks": [
+            {
+                "id": task.id,
+                "title": task.title,
+                "description": task.description,
+                "completed": task.completed
+            }
+            for task in tasks
+        ]
     }
 
 
-# Get a specific task
+# Get a Specific Task
 @app.get("/tasks/{task_id}")
-def get_task(task_id: int):
+def get_task(task_id: int, db: Session = Depends(get_db)):
 
-    conn = get_connection()
-
-    task = conn.execute(
-        "SELECT * FROM tasks WHERE id = ?",
-        (task_id,)
-    ).fetchone()
-
-    conn.close()
+    task = db.query(models.Task).filter(
+        models.Task.id == task_id
+    ).first()
 
     if task is None:
         raise HTTPException(
@@ -137,71 +97,66 @@ def get_task(task_id: int):
             detail="Task not found"
         )
 
-    return format_task(task)
-
-
-# Update a task
-@app.put("/tasks/{task_id}")
-def update_task(task_id: int, updated_task: TaskUpdate):
-
-    conn = get_connection()
-
-    cursor = conn.execute(
-        """
-        UPDATE tasks
-        SET title = ?, description = ?, completed = ?
-        WHERE id = ?
-        """,
-        (
-            updated_task.title,
-            updated_task.description,
-            updated_task.completed,
-            task_id
-        )
-    )
-
-    if cursor.rowcount == 0:
-        conn.close()
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
-
-    conn.commit()
-
-    task = conn.execute(
-        "SELECT * FROM tasks WHERE id = ?",
-        (task_id,)
-    ).fetchone()
-
-    conn.close()
-
     return {
-        "message": "Task updated successfully",
-        "task": format_task(task)
+        "id": task.id,
+        "title": task.title,
+        "description": task.description,
+        "completed": task.completed
     }
 
 
-# Delete a task
-@app.delete("/tasks/{task_id}")
-def delete_task(task_id: int):
+# Update a Task
+@app.put("/tasks/{task_id}")
+def update_task(
+    task_id: int,
+    updated_task: TaskUpdate,
+    db: Session = Depends(get_db)
+):
 
-    conn = get_connection()
+    task = db.query(models.Task).filter(
+        models.Task.id == task_id
+    ).first()
 
-    cursor = conn.execute(
-        "DELETE FROM tasks WHERE id = ?",
-        (task_id,)
-    )
-
-    if cursor.rowcount == 0:
-        conn.close()
+    if task is None:
         raise HTTPException(
             status_code=404,
             detail="Task not found"
         )
 
-    conn.commit()
-    conn.close()
+    task.title = updated_task.title
+    task.description = updated_task.description
+    task.completed = updated_task.completed
+
+    db.commit()
+    db.refresh(task)
+
+    return {
+        "message": "Task updated successfully",
+        "task": {
+            "id": task.id,
+            "title": task.title,
+            "description": task.description,
+            "completed": task.completed
+        }
+    }
+
+
+# Delete a Task
+@app.delete("/tasks/{task_id}")
+def delete_task(task_id: int, db: Session = Depends(get_db)):
+
+    task = db.query(models.Task).filter(
+        models.Task.id == task_id
+    ).first()
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    db.delete(task)
+    db.commit()
 
     return {
         "message": "Task deleted successfully",
