@@ -11,9 +11,13 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./todos.db")
 # SQLAlchemy expects postgresql://
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace(
-        "postgres://", "postgresql://", 1
+        "postgres://", "postgresql+psycopg2://", 1
     )
-
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://", "postgresql+psycopg2://", 1
+    )
+    
 # SQLite needs a special connection argument.
 # PostgreSQL does not.
 connect_args = {}
