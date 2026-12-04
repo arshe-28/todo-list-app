@@ -1,0 +1,16 @@
+$kind: http-request
+description: ""
+url: http://127.0.0.1:8001/tasks/22
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"title\": \"Postman Testing Updated\",\r
+
+    \  \"description\": \"Testing PUT endpoint successfully\",\r
+
+    \  \"completed\": true\r
+
+    }"
+order: 7000

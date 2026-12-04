@@ -1,0 +1,6 @@
+$kind: http-request
+name: GET - Task by ID
+description: ""
+url: http://127.0.0.1:8001/tasks/16
+method: GET
+order: 10000
